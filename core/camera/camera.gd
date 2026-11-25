@@ -1,6 +1,6 @@
 extends Camera2D
 
-@export var edge_size := 100.0  # pixels from the screen edge
+@export var edge_size := 25.0  # pixels from the screen edge
 @export var pan_speed := 600.0
 
 var is_camera_panning: bool = false

@@ -3,6 +3,7 @@ extends Node
 
 signal world_loaded()
 signal turn_started()
+signal interaction_mode_changed(mode: InternalMode)
 
 signal hovering_changed(coord: Vector2i)
 signal tile_selected(coord: Vector2i)

@@ -9,4 +9,4 @@ var height: int = 0
 
 func _init(grid_width: int = 15, grid_height: int = 10) -> void:
 	width = grid_width
-	height = grid_width
+	height = grid_height

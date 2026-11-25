@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://nvox746kms67"]
+
+[ext_resource type="Script" uid="uid://dc08aj35adh7l" path="res://features/world_system/world_system.gd" id="1_0gp2x"]
+[ext_resource type="Script" uid="uid://cmn08qok6xxjd" path="res://features/world_system/world_manager.gd" id="1_k8lwc"]
+[ext_resource type="Script" uid="uid://b1ccgbrespmuv" path="res://features/world_system/camera/camera.gd" id="2_841ym"]
+[ext_resource type="Script" uid="uid://buj6ft1vvdf2f" path="res://addons/hexagon_tilemaplayer/hexagon_tilemaplayer.gd" id="3_841ym"]
+[ext_resource type="Script" uid="uid://csv6e2p5b6uvl" path="res://features/world_system/world_renderer.gd" id="3_ppup7"]
+[ext_resource type="TileSet" uid="uid://p5vsqt28076v" path="res://resources/tile_sets/default_hex.tres" id="3_tednm"]
+[ext_resource type="Texture2D" uid="uid://wvdtoop4pmxd" path="res://assets/tileset/tile_selected.png" id="5_6h7o2"]
+[ext_resource type="Script" uid="uid://brwx1xxdmj65q" path="res://features/world_system/overlay/hover_overlay.gd" id="6_ppup7"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0gp2x"]
+texture = ExtResource("5_6h7o2")
+texture_region_size = Vector2i(164, 190)
+0:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_cp5k8"]
+tile_shape = 3
+tile_layout = 1
+tile_size = Vector2i(164, 190)
+sources/0 = SubResource("TileSetAtlasSource_0gp2x")
+
+[node name="WorldSystem" type="Node2D" unique_id=645157225]
+script = ExtResource("1_0gp2x")
+
+[node name="WorldManager" type="Node" parent="." unique_id=737424814]
+script = ExtResource("1_k8lwc")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=2017178837]
+script = ExtResource("2_841ym")
+
+[node name="WorldRenderer" type="Node" parent="." unique_id=1051309811]
+unique_name_in_owner = true
+script = ExtResource("3_ppup7")
+
+[node name="TerrainLayer" type="TileMapLayer" parent="WorldRenderer" unique_id=1231477163]
+unique_name_in_owner = true
+tile_set = ExtResource("3_tednm")
+script = ExtResource("3_841ym")
+pathfinding_enabled = true
+debug_mode = 1
+metadata/_custom_type_script = "uid://buj6ft1vvdf2f"
+
+[node name="SelectionLayer" type="TileMapLayer" parent="WorldRenderer" unique_id=1739923402]
+tile_set = SubResource("TileSet_cp5k8")
+script = ExtResource("3_841ym")
+metadata/_custom_type_script = "uid://buj6ft1vvdf2f"
+
+[node name="HoverOverlay" type="Node2D" parent="WorldRenderer" unique_id=1648141923]
+script = ExtResource("6_ppup7")

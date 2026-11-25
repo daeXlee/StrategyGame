@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://dbdrt8wcey3n6"]
+
+[ext_resource type="Script" uid="uid://q42shbqgr3qr" path="res://features/unit_system/unit_system.gd" id="1_3f14t"]
+[ext_resource type="Script" uid="uid://dj01flqid1qtc" path="res://features/unit_system/unit_manager.gd" id="1_r5gsn"]
+[ext_resource type="Script" uid="uid://dl13y5d3nu8kx" path="res://features/unit_system/unit_renderer.gd" id="2_gixub"]
+
+[node name="UnitSystem" type="Node2D" unique_id=1887095181]
+script = ExtResource("1_3f14t")
+
+[node name="UnitManager" type="Node" parent="." unique_id=600832131]
+script = ExtResource("1_r5gsn")
+
+[node name="UnitRenderer" type="Node" parent="." unique_id=1322625491]
+script = ExtResource("2_gixub")
+
+[node name="Units" type="Node2D" parent="UnitRenderer" unique_id=1561788052]

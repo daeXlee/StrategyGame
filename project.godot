@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="StrategyGame"
-run/main_scene="uid://brfcvxs8427ik"
+run/main_scene="uid://dd17u7ew2srkx"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -37,10 +37,11 @@ folder_colors={
 "res://assets/": "gray",
 "res://core/": "green",
 "res://features/": "red",
+"res://features/globe_world_system/": "orange",
 "res://features/hover/": "red",
 "res://features/ui/": "red",
 "res://features/units/": "red",
-"res://features/world/": "red"
+"res://features/world_system/": "red"
 }
 
 [input]

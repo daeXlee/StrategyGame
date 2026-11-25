@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://ckb2eiosin43y"]
+
+[ext_resource type="Script" uid="uid://dqbpu77mv21ni" path="res://features/globe_world_system/rendering/map_2d_entities.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://db3d4sc5e7b00" path="res://icon.svg" id="2"]
+
+[node name="EntityOverlay" type="Node2D" unique_id=1726370623]
+z_index = 10
+script = ExtResource("1")
+
+[node name="CharacterSprite" type="Sprite2D" parent="." unique_id=1016285669]
+texture = ExtResource("2")

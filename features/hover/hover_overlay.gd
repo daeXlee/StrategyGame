@@ -17,6 +17,8 @@ func _draw() -> void:
 	var points = outlines[0]
 	points.append(points[0])
 	
+	print(points)
+	
 	draw_polyline(points, Color.YELLOW, 2)
 
 

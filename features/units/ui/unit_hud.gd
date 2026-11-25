@@ -7,15 +7,12 @@ class_name UnitHUD
 signal unit_delete
 signal unit_move
 
-var move_action_selected := false
-
 func _ready() -> void:
 	EventBus.unit_selection_changed.connect(_on_unit_selection_changed)
 	hide()
 
 
 func _on_unit_selection_changed(unit: Unit) -> void:
-	move_action_selected = false
 	if unit:
 		show()
 	else:
@@ -27,4 +24,4 @@ func _on_delete_button_pressed() -> void:
 
 
 func _on_move_button_pressed() -> void:
-	pass # Replace with function body.
+	unit_move.emit()

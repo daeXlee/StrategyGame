@@ -1,4 +1,4 @@
-class_name UnitManager
+class_name UnitManagerOld
 extends Node
 
 @onready var game_map: HexagonTileMapLayer = %GameTileMapLayer
@@ -64,6 +64,8 @@ func move_unit(selected_unit: Unit, destination: Vector2i) -> void:
 	var result := calculate_move(selected_unit, destination)
 	
 	if not result.valid:
+		# TODO: Separate Actions - temp saying unit moved to same position
+		EventBus.unit_moved.emit(selected_unit, selected_unit.tile_coord, game_map.local_to_map(selected_unit.tile_coord))
 		return
 
 	_execute_movement(selected_unit, result.reachable_path, result.total_cost)

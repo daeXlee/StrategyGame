@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://bqoj1rsfw0ynf"]
+
+[ext_resource type="Script" uid="uid://dlaam7i4td7lc" path="res://features/unit_system/unit/unit_data.gd" id="1_8eqmn"]
+[ext_resource type="PackedScene" uid="uid://cvr8jsu8bnce" path="res://features/unit_system/unit/unit.tscn" id="2_8jfls"]
+
+[resource]
+script = ExtResource("1_8eqmn")
+unit_name = "Scout"
+max_health = 100
+visual_scene = ExtResource("2_8jfls")
+metadata/_custom_type_script = "uid://dlaam7i4td7lc"

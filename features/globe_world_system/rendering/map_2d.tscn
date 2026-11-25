@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://dw1e1ucf1kxp1"]
+
+[ext_resource type="Script" uid="uid://bd1d0pggv6my0" path="res://features/globe_world_system/rendering/map_2d.gd" id="1_iube1"]
+[ext_resource type="PackedScene" uid="uid://ckb2eiosin43y" path="res://features/globe_world_system/rendering/map_2d_entities.tscn" id="2_flkpt"]
+
+[node name="Map2D" type="Node2D" unique_id=1855333713]
+script = ExtResource("1_iube1")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1087052394]
+
+[node name="TerrainRenderer" type="MeshInstance2D" parent="." unique_id=1238965962]
+
+[node name="EntityOverlay" parent="." unique_id=1289868634 instance=ExtResource("2_flkpt")]

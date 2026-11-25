@@ -1,4 +1,4 @@
-class_name UnitData
+class_name UnitDataOld
 extends Resource
 
 @export var unit_name: String = ""

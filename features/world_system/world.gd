@@ -10,17 +10,18 @@ extends Node2D
 @export var grid_height := 10
 
 
-# Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	EventBus.world_loaded.connect(_render_world)
 	EventBus.tile_selected.connect(_on_tile_selected)
 	EventBus.tile_deselected.connect(_on_tile_deselected)
 	EventBus.turn_started.connect(_on_turn_started)
+	unit_hud.unit_move.connect(_on_unit_move)
 	unit_hud.unit_delete.connect(_on_unit_delete)
+	
 	_initialize_world()
+	GameManager.start_game()
 	
 	# TODO: For Testing remove later
-	GameManager.start_game()
 	_create_test_unit()
 
 
@@ -52,6 +53,7 @@ func _render_world() -> void:
 
 
 func _handle_left_click(mouse_pos: Vector2) -> void:
+	print(world_manager.current_mode)
 	var coord := game_map.local_to_map(mouse_pos)
 	world_manager.select_tile(coord)
 	
@@ -60,8 +62,9 @@ func _handle_left_click(mouse_pos: Vector2) -> void:
 		world_manager.select_unit(unit)
 	else:
 		if world_manager.selected_unit:
-			unit_manager.move_unit(world_manager.selected_unit, coord)
-			return
+			if world_manager.current_mode == WorldManager.InteractionMode.MOVEMENT:
+				unit_manager.move_unit(world_manager.selected_unit, coord)
+				return
 		
 		world_manager.select_unit(null)
 
@@ -74,6 +77,7 @@ func _on_tile_selected(coord: Vector2i) -> void:
 func _on_tile_deselected() -> void:
 	selection_overlay.clear()
 
+
 # TODO: Temp Initializer for Units
 func _create_test_unit() -> void:
 	var data := UnitData.new("Scout", 2, 100)
@@ -83,10 +87,19 @@ func _create_test_unit() -> void:
 	unit_manager.spawn_unit(data, position, initial_spawn)
 
 
+func _on_unit_move() -> void:
+	if world_manager.current_mode == WorldManager.InteractionMode.MOVEMENT:
+		world_manager.exit_movement_mode()
+	else:
+		world_manager.enter_movement_mode()
+
+
 func _on_unit_delete() -> void:
 	if world_manager.selected_unit:
 		unit_manager.delete_unit(world_manager.selected_unit)
 		world_manager.select_unit(null)
+		world_manager.exit_movement_mode()
+		selection_overlay.clear()
 	else:
 		print("No Unit Selected")
 

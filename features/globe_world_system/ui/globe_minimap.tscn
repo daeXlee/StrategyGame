@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://cie8nkg043556"]
+
+[ext_resource type="Script" uid="uid://dd780fdii12ok" path="res://ui/globe_minimap.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://dk0tfbklbb3hq" path="res://rendering/globe_3d.tscn" id="2_globe"]
+
+[node name="GlobeMinimap" type="SubViewportContainer" unique_id=1939174901]
+custom_minimum_size = Vector2(210, 210)
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -290.0
+offset_right = -20.0
+offset_bottom = -80.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 0
+stretch = true
+script = ExtResource("1_script")
+
+[node name="GlobeViewport" type="SubViewport" parent="." unique_id=197754651]
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(210, 210)
+render_target_update_mode = 4
+
+[node name="Globe3D" parent="GlobeViewport" unique_id=1991644743 instance=ExtResource("2_globe")]
+
+[editable path="GlobeViewport/Globe3D"]
