@@ -12,7 +12,6 @@ var view_state: GlobeViewState
 var terrain_generator: TerrainGenerator
 
 
-
 func setup(
 	shared_view_state: GlobeViewState,
 	shared_topology: GlobeTopology,

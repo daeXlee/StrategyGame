@@ -3,15 +3,24 @@
 [ext_resource type="Script" uid="uid://cc56ljtn1pqwd" path="res://features/unit_system/unit/unit.gd" id="1_6yf65"]
 [ext_resource type="Texture2D" uid="uid://db3d4sc5e7b00" path="res://icon.svg" id="2_4ewfa"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6yf65"]
+size = Vector2(96, 96)
+
 [node name="Unit" type="Node2D" unique_id=1692766244]
 z_index = 50
 script = ExtResource("1_6yf65")
+
+[node name="Bounds" type="Area2D" parent="." unique_id=1659156370]
+
+[node name="CollisionShape" type="CollisionShape2D" parent="Bounds" unique_id=1925476065]
+shape = SubResource("RectangleShape2D_6yf65")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1445937076]
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("2_4ewfa")
 
 [node name="SelectionIndicator" type="Node2D" parent="." unique_id=2105400689]
+visible = false
 
 [node name="Line2D" type="Line2D" parent="SelectionIndicator" unique_id=721288542]
 points = PackedVector2Array(48, -48, -48, -48, -48, 48, 48, 48)

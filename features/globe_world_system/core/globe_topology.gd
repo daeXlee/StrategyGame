@@ -13,9 +13,7 @@ var faces: Array[PackedInt32Array] = []
 var neighbors: Array[PackedInt32Array] = []
 
 
-static func load_frequency(
-	requested_frequency: int
-) -> GlobeTopology:
+static func load_frequency(requested_frequency: int) -> GlobeTopology:
 	var path: String = (
         "res://features/globe_world_system/data/fullerene_%d/topology.json"
 		% requested_frequency
@@ -97,6 +95,7 @@ func get_neighbors(tile_id: int) -> PackedInt32Array:
 
 func get_tile_vertices(tile_id: int) -> PackedVector3Array:
 	var result := PackedVector3Array()
+
 
 	for vertex_id in faces[tile_id]:
 		result.append(vertices[vertex_id])

@@ -32,7 +32,13 @@ func get_all_units() -> Array[Unit]:
 	return units_by_id.values()
 
 
-func update_unit_position(unit: Unit, new_tile: int, new_position: Vector2) -> void:
+func move_unit(unit: Unit, new_tile: int) -> bool:
+	var occupant: Unit = units_by_tile.get(new_tile)
+	if occupant != null and occupant != unit:
+		push_error("UnitManager.move_unit: tile %d is occupied" % new_tile)
+		return false
+	
 	units_by_tile.erase(unit.tile_id)
 	unit.tile_id = new_tile
 	units_by_tile[new_tile] = unit
+	return true

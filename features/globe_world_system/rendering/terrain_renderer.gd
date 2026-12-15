@@ -1,16 +1,13 @@
-class_name Map2DChunks
-extends RefCounted
+class_name TerrainRenderer
+extends Node2D
 
-# Owns 2D geographic chunk partitions, mesh creation, visibility, and cache.
-# Does not own globe orientation, camera movement, or input.
+@onready var hover_outline: MeshInstance2D = $HoverOutline
+@onready var selection_overlay: MeshInstance2D = $SelectionOverlay 
 
 var terrain_generator: TerrainGenerator
 var topology: GlobeTopology
-var terrain: MeshInstance2D
-var projection_material: ShaderMaterial
 var tiles_per_chunk: int = 256
 var max_cached_chunks: int = 128
-
 var chunk_tile_ids: Array[PackedInt32Array] = []
 var chunk_cap_centers := PackedVector3Array()
 var chunk_cap_radii := PackedFloat32Array()
@@ -18,40 +15,68 @@ var chunk_nodes: Dictionary = {}  # chunk ID -> MeshInstance2D
 var last_used: Dictionary = {}  # chunk ID -> last-use counter
 var usage_counter: int = 0
 
-var hover_outline: MeshInstance2D
 
-func setup(
-	shared_topology: GlobeTopology,
-	terrain_container: MeshInstance2D,
-	shared_material: ShaderMaterial,
+func initialize(
 	shared_terrain_generator: TerrainGenerator,
+	shared_topology: GlobeTopology,
+	shared_material: ShaderMaterial,
 	chunk_size: int,
 	cache_limit: int
 ) -> void:
-	topology = shared_topology
-	terrain = terrain_container
-	projection_material = shared_material
 	terrain_generator = shared_terrain_generator
+	topology = shared_topology
 	tiles_per_chunk = chunk_size
 	max_cached_chunks = cache_limit
-	build_chunk_index()
-	create_outline()
+	material = shared_material
+	_build_chunk_index()
+	_set_render_size()
 
 
-func create_outline() -> void:
-	hover_outline = MeshInstance2D.new()
-	hover_outline.name = "HoverOutline"
+func get_chunk_count() -> int:
+	return chunk_tile_ids.size()
 
-	hover_outline.material = projection_material
-	hover_outline.z_index = 100
-	terrain.add_child(hover_outline)
-	
-	var r: float = topology.radius
-	RenderingServer.canvas_item_set_custom_rect(
-		hover_outline.get_canvas_item(),
-		true,
-		Rect2(-r, -r, 2.0 * r, 2.0 * r)
-	)
+
+func update_visible_chunks(
+	center: Vector3,
+	viewport_size: Vector2,
+	camera_zoom: Vector2,
+	tile_spacing: float,
+	overscan_tiles: float
+) -> void:
+	# Conservative circular outer bound for the screen rectangle.
+	var view_size: Vector2 = viewport_size / camera_zoom
+	var planar_radius: float = 0.5 * view_size.length()
+	planar_radius += tile_spacing * overscan_tiles
+
+	# The front orthographic hemisphere maps into a disk of radius R.
+	var view_angle: float = asin(clampf(
+		planar_radius / topology.radius, 0.0, 1.0
+	))
+
+	var wanted: Dictionary = {}
+	for chunk_id in range(chunk_tile_ids.size()):
+		var threshold_angle: float = minf(
+			PI, view_angle + chunk_cap_radii[chunk_id]
+		)
+		if center.dot(chunk_cap_centers[chunk_id]) < cos(threshold_angle):
+			continue
+
+		wanted[chunk_id] = true
+		usage_counter += 1
+		last_used[chunk_id] = usage_counter
+
+		if not chunk_nodes.has(chunk_id):
+			_create_chunk_mesh(chunk_id)
+		var node: MeshInstance2D = chunk_nodes[chunk_id]
+		node.visible = true
+
+	# Hide nonvisible chunks. They stay in the cache for later reuse.
+	for chunk_id in chunk_nodes.keys():
+		if not wanted.has(chunk_id):
+			var node: MeshInstance2D = chunk_nodes[chunk_id]
+			node.visible = false
+
+	_evict_inactive_chunks(wanted)
 
 
 func update_hover(tile_id: int) -> void:
@@ -83,20 +108,46 @@ func update_hover(tile_id: int) -> void:
 	hover_outline.mesh = mesh
 
 
-func get_tile_vertices(tile_id: int) -> PackedVector2Array:
-	var vertices: PackedVector2Array = []
-	for vertex_id in topology.faces[tile_id]:
+func clear_hover() -> void:
+	hover_outline.mesh = null
+
+
+func update_selection(tile_id: int) -> void:
+	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var face: PackedInt32Array = topology.faces[tile_id]
+	var start: int = vertices.size()
+
+	for vertex_id in face:
 		var p: Vector3 = topology.vertices[vertex_id]
 		vertices.append(Vector2(p.x, p.y))
-	vertices.append(vertices[0])
-	return vertices
+		uvs.append(Vector2(p.z, 0.0))
+		colors.append(Color.YELLOW * Color(1, 1, 1, 0.3))
+
+	for i in range(1, face.size() - 1):
+		indices.append(start)
+		indices.append(start + i)
+		indices.append(start + i + 1)
+	
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	selection_overlay.mesh = mesh
 
 
-func get_chunk_count() -> int:
-	return chunk_tile_ids.size()
+func clear_selection() -> void:
+	selection_overlay.mesh = null
 
 
-func build_chunk_index() -> void:
+func _build_chunk_index() -> void:
 	# Partition tile adjacency with BFS: compact geographic neighborhoods.
 	# No per-tile scene nodes and no polygon meshes built at this stage.
 	chunk_tile_ids.clear()
@@ -150,50 +201,7 @@ func build_chunk_index() -> void:
 		chunk_cap_radii.append(acos(clampf(minimum_dot, -1.0, 1.0)))
 
 
-func update_visible_chunks(
-	center: Vector3,
-	viewport_size: Vector2,
-	camera_zoom: Vector2,
-	tile_spacing: float,
-	overscan_tiles: float
-) -> void:
-	# Conservative circular outer bound for the screen rectangle.
-	var view_size: Vector2 = viewport_size / camera_zoom
-	var planar_radius: float = 0.5 * view_size.length()
-	planar_radius += tile_spacing * overscan_tiles
-
-	# The front orthographic hemisphere maps into a disk of radius R.
-	var view_angle: float = asin(clampf(
-		planar_radius / topology.radius, 0.0, 1.0
-	))
-
-	var wanted: Dictionary = {}
-	for chunk_id in range(chunk_tile_ids.size()):
-		var threshold_angle: float = minf(
-			PI, view_angle + chunk_cap_radii[chunk_id]
-		)
-		if center.dot(chunk_cap_centers[chunk_id]) < cos(threshold_angle):
-			continue
-
-		wanted[chunk_id] = true
-		usage_counter += 1
-		last_used[chunk_id] = usage_counter
-
-		if not chunk_nodes.has(chunk_id):
-			create_chunk_mesh(chunk_id)
-		var node: MeshInstance2D = chunk_nodes[chunk_id]
-		node.visible = true
-
-	# Hide nonvisible chunks. They stay in the cache for later reuse.
-	for chunk_id in chunk_nodes.keys():
-		if not wanted.has(chunk_id):
-			var node: MeshInstance2D = chunk_nodes[chunk_id]
-			node.visible = false
-
-	evict_inactive_chunks(wanted)
-
-
-func create_chunk_mesh(chunk_id: int) -> void:
+func _create_chunk_mesh(chunk_id: int) -> void:
 	var mesh_vertices := PackedVector2Array()
 	var mesh_uvs := PackedVector2Array()
 	var mesh_colors := PackedColorArray()
@@ -234,8 +242,8 @@ func create_chunk_mesh(chunk_id: int) -> void:
 	var chunk := MeshInstance2D.new()
 	chunk.name = "Chunk_%d" % chunk_id
 	chunk.mesh = mesh
-	chunk.material = projection_material
-	terrain.add_child(chunk)
+	chunk.use_parent_material = true
+	add_child(chunk)
 	chunk.position = Vector2.ZERO
 	
 	# Shader-projected geometry does not fit the original mesh's 2D AABB.
@@ -248,7 +256,7 @@ func create_chunk_mesh(chunk_id: int) -> void:
 	chunk_nodes[chunk_id] = chunk
 
 
-func evict_inactive_chunks(wanted: Dictionary) -> void:
+func _evict_inactive_chunks(wanted: Dictionary) -> void:
 	# Optional bounded cache: don't delete a currently visible chunk.
 	while chunk_nodes.size() > max_cached_chunks:
 		var oldest_id: int = -1
@@ -267,3 +275,18 @@ func evict_inactive_chunks(wanted: Dictionary) -> void:
 		chunk_nodes.erase(oldest_id)
 		last_used.erase(oldest_id)
 		old_node.queue_free()
+
+
+func _set_render_size() -> void:
+	var r: float = topology.radius
+	RenderingServer.canvas_item_set_custom_rect(
+		hover_outline.get_canvas_item(),
+		true,
+		Rect2(-r, -r, 2.0 * r, 2.0 * r)
+	)
+	
+	RenderingServer.canvas_item_set_custom_rect(
+		selection_overlay.get_canvas_item(),
+		true,
+		Rect2(-r, -r, 2.0 * r, 2.0 * r)
+	)

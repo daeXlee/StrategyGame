@@ -5,7 +5,6 @@ extends RefCounted
 var topology: GlobeTopology
 var astar: AStar3D = AStar3D.new()
 
-
 func _init(shared_topology: GlobeTopology) -> void:
 	topology = shared_topology
 	if topology == null:

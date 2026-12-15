@@ -12,7 +12,6 @@ var regional_noise: FastNoiseLite
 
 func _init(world_seed: int = 12345) -> void:
 	seed = world_seed
-
 	continental_noise = FastNoiseLite.new()
 	continental_noise.seed = seed
 	continental_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH

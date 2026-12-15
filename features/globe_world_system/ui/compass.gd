@@ -1,4 +1,3 @@
-
 extends Control
 
 var view_state: GlobeViewState
@@ -10,7 +9,6 @@ var has_north_direction: bool = true
 func setup(state: GlobeViewState, pole: Vector3) -> void:
 	view_state = state
 	north_pole = pole.normalized()
-
 	view_state.orientation_changed.connect(update_bearing)
 	update_bearing()
 
