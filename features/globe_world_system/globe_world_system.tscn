@@ -9,6 +9,8 @@
 
 [node name="GlobeWorldSystem" type="Node" unique_id=1870001279]
 script = ExtResource("1_e2o6t")
+world_frequency = null
+world_seed = null
 
 [node name="Map2D" parent="." unique_id=1855333713 instance=ExtResource("1_80nbo")]
 projection_material = ExtResource("3_6rare")
