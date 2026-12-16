@@ -36,9 +36,9 @@ func initialize() -> void:
 	map.hover_tile_updated.connect(_on_map_tile_hovered)
 	map.tile_clicked.connect(_on_map_tile_selected)
 	map.entity_movement_finished.connect(_on_map_entity_movement_finished)
-	
+
 	_identify_poles()
-	hud.initialize(view_state, topology, terrain_generator, north_pole)
+	hud.initialize(view_state, topology, world, north_pole)
 
 
 func get_tile(global_pos: Vector2) -> int:

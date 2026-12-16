@@ -1,7 +1,7 @@
 class_name GlobeWorld
 extends RefCounted
 
-# Renderer-independent, read-only geographic API.
+# Renderer-independent geographic API. Elevation is mutable tile state.
 # Game owns one instance. Map2D and Globe3D do not own world data.
 # Positions are Vector3s on the reference sphere (world units).
 # Tile IDs are indices into the shared GlobeTopology.
@@ -9,6 +9,46 @@ extends RefCounted
 var topology: GlobeTopology
 var terrain_generator: TerrainGenerator
 var navigation: GlobeNavigation
+var tile_data: WorldTileData
+var terrain: WorldTerrain
+# Set by GeologySimulation.new(world), as in the existing Game setup.
+var geology = null
+
+# Visualization owns map mode, color rules, and visual invalidation.
+# Existing callers may continue using GlobeWorld's convenience API.
+const MAP_ELEVATION: int = MapVisualization.MAP_ELEVATION
+const MAP_CRUST: int = MapVisualization.MAP_CRUST
+const MAP_PLATES: int = MapVisualization.MAP_PLATES
+
+var visualization: MapVisualization
+
+# Legacy notification signal consumed by Game and both renderers.
+# New domains only notify their own systems; MapVisualization decides whether
+# the active map depends on the modified property.
+signal terrain_colors_changed(tile_ids: PackedInt32Array, all_tiles: bool)
+signal sea_level_changed(level_m: float)
+
+# Compatibility for code that explicitly invalidates visible colors.
+func notify_tiles_changed(tile_ids: PackedInt32Array) -> void:
+	if visualization != null:
+		visualization.invalidate_active_tiles(tile_ids)
+
+func notify_all_terrain_colors_changed() -> void:
+	if visualization != null:
+		visualization.invalidate_active_all()
+
+# Geology calls these after modifying its storage. These notifications are
+# domain-specific, and do nothing if another visualization is selected.
+func notify_domain_tiles_changed(domain_mode: int, tile_ids: PackedInt32Array) -> void:
+	if visualization != null:
+		visualization.notify_domain_tiles_changed(domain_mode, tile_ids)
+
+func notify_domain_all_changed(domain_mode: int) -> void:
+	if visualization != null:
+		visualization.notify_domain_all_changed(domain_mode)
+
+func _on_visualization_colors_changed(tile_ids: PackedInt32Array, all_tiles: bool) -> void:
+	terrain_colors_changed.emit(tile_ids, all_tiles)
 
 # Sparse 3D spatial hash over normalized sphere directions.
 # Keys are integer voxel IDs; values are tile IDs (not copied geometry).
@@ -26,6 +66,13 @@ func _init(
 	topology = shared_topology
 	terrain_generator = shared_terrain
 	navigation = shared_navigation
+	tile_data = WorldTileData.new()
+	terrain = WorldTerrain.new(tile_data, topology, terrain_generator)
+	if topology != null and terrain_generator != null:
+		terrain.initialize_elevation()
+	visualization = MapVisualization.new(terrain, geology)
+	visualization.colors_changed.connect(_on_visualization_colors_changed)
+	terrain.sea_level_changed.connect(_on_terrain_sea_level_changed)
 	_build_spatial_index()
 
 
@@ -153,20 +200,74 @@ func get_geographic_distance(a: Vector3, b: Vector3) -> float:
 	return topology.radius * acos(dot_ab)
 
 
-func get_elevation(world_position: Vector3) -> float:
-	# Meters above the generator's sea level; zero position is invalid.
-	if terrain_generator == null or world_position.length_squared() < 0.000001:
-		return NAN
-	return terrain_generator.sample_elevation(world_position)
+# Compatibility API. Logic lives in terrain/geology domain classes.
+func get_tile_elevation(tile_id: int) -> float:
+	return terrain.get_elevation(tile_id)
 
+func set_tile_elevation(tile_id: int, height_m: float) -> void:
+	terrain.set_elevation(tile_id, height_m)
+
+func get_tile_color(tile_id: int) -> Color:
+	return visualization.get_tile_color(tile_id) if visualization != null else Color.TRANSPARENT
+
+func get_elevation(world_position: Vector3) -> float:
+	return terrain.get_elevation(find_nearest_tile(world_position))
 
 func get_terrain_color(world_position: Vector3) -> Color:
-	if terrain_generator == null or world_position.length_squared() < 0.000001:
-		return Color.TRANSPARENT
-	return terrain_generator.sample_color(world_position)
+	return get_tile_color(find_nearest_tile(world_position))
 
+func sample_base_elevation(world_position: Vector3) -> float:
+	return terrain.sample_base_elevation(world_position)
 
 func find_tile_path(start_tile_id: int, end_tile_id: int) -> PackedInt64Array:
 	if navigation == null or not has_tile(start_tile_id) or not has_tile(end_tile_id):
 		return PackedInt64Array()
 	return navigation.find_path(start_tile_id, end_tile_id)
+
+# Compatibility for the existing geology UI and scripts.
+var map_color_mode: int:
+	get:
+		return visualization.get_mode() if visualization != null else MAP_ELEVATION
+	set(mode):
+		set_map_color_mode(mode)
+
+func set_map_color_mode(mode: int) -> void:
+	if visualization != null:
+		visualization.set_mode(mode)
+
+func get_map_color_mode() -> int:
+	return visualization.get_mode() if visualization != null else MAP_ELEVATION
+
+# GeologySimulation registers itself here after construction.
+func register_geology(simulation: GeologySimulation) -> void:
+	geology = simulation
+	if visualization != null:
+		visualization.set_geology(simulation)
+
+var sea_level_m: float:
+	get:
+		return terrain.sea_level_m if terrain != null else 0.0
+	set(level_m):
+		if terrain != null:
+			terrain.set_sea_level(level_m)
+
+func _on_terrain_sea_level_changed(level_m: float) -> void:
+	sea_level_changed.emit(level_m)
+
+func set_sea_level(level_m: float) -> void:
+	terrain.set_sea_level(level_m)
+
+func is_underwater(tile_id: int) -> bool:
+	return terrain.is_underwater(tile_id)
+
+func get_ocean_fraction() -> float:
+	return terrain.get_ocean_fraction()
+
+func calibrate_ocean_fraction(target: float = 0.70) -> float:
+	return terrain.calibrate_ocean_fraction(target)
+
+func get_plate_id(tile_id: int) -> int:
+	return geology.get_plate_id(tile_id) if geology != null else -1
+
+func get_crust_type(tile_id: int) -> int:
+	return geology.get_crust_type(tile_id) if geology != null else -1
