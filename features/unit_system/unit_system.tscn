@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://dbdrt8wcey3n6"]
+
+[ext_resource type="Script" uid="uid://q42shbqgr3qr" path="res://features/unit_system/unit_system.gd" id="1_3f14t"]
+[ext_resource type="Script" uid="uid://dj01flqid1qtc" path="res://features/unit_system/unit_manager.gd" id="1_r5gsn"]
+
+[node name="UnitSystem" type="Node2D" unique_id=1887095181]
+script = ExtResource("1_3f14t")
+
+[node name="UnitManager" type="Node" parent="." unique_id=600832131]
+script = ExtResource("1_r5gsn")

@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://dd17u7ew2srkx"]
+
+[ext_resource type="Script" uid="uid://darlfy20m6l6i" path="res://core/main/main.gd" id="1_8fcwd"]
+[ext_resource type="PackedScene" uid="uid://nvox746kms67" path="res://features/world/world_system.tscn" id="2_6vymn"]
+
+[node name="Main" type="Node2D" unique_id=418889611]
+script = ExtResource("1_8fcwd")
+
+[node name="WorldSystem" parent="." unique_id=645157225 instance=ExtResource("2_6vymn")]

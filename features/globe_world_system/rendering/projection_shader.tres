@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cepm8dx2sox3y"]
+
+[ext_resource type="Shader" uid="uid://oea8llgnlra7" path="res://features/globe_world_system/rendering/orthographic_2d.gdshader" id="1_v8p2x"]
+
+[resource]
+shader = ExtResource("1_v8p2x")
+shader_parameter/globe_center = Vector3(1, 0, 0)
+shader_parameter/globe_east = Vector3(0, 0, 1)
+shader_parameter/globe_north = Vector3(0, 1, 0)

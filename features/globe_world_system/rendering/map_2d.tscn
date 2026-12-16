@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://dw1e1ucf1kxp1"]
+
+[ext_resource type="Script" uid="uid://bd1d0pggv6my0" path="res://features/globe_world_system/rendering/map_2d.gd" id="1_iube1"]
+[ext_resource type="Script" uid="uid://cakdqdjri6q2w" path="res://features/globe_world_system/rendering/terrain_renderer.gd" id="2_4676b"]
+[ext_resource type="PackedScene" uid="uid://ckb2eiosin43y" path="res://features/globe_world_system/rendering/map_2d_entities.tscn" id="2_flkpt"]
+
+[node name="Map2D" type="Node2D" unique_id=1855333713]
+script = ExtResource("1_iube1")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=1087052394]
+
+[node name="EntityOverlay" parent="." unique_id=1289868634 instance=ExtResource("2_flkpt")]
+z_index = 100
+
+[node name="TerrainRenderer" type="Node2D" parent="." unique_id=1454956028]
+script = ExtResource("2_4676b")
+
+[node name="HoverOutline" type="MeshInstance2D" parent="TerrainRenderer" unique_id=2088404425]
+z_index = 50
+use_parent_material = true
+
+[node name="SelectionOverlay" type="MeshInstance2D" parent="TerrainRenderer" unique_id=893982497]
+z_index = 50
+use_parent_material = true

@@ -8,6 +8,7 @@ var current_player_index: int = 0
 
 func start_game() -> void:
 	# TODO: Load Game Data, Player Info, World Info
+	current_turn = 1
 	begin_turn()
 
 
@@ -18,7 +19,7 @@ func end_turn() -> void:
 
 
 func begin_turn() -> void:
-	print("Starting Turn")
+	print("Starting Turn ", current_turn)
 	EventBus.turn_started.emit()
 
 
