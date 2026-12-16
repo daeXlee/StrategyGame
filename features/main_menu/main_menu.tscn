@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://cup1t5wn44a8b"]
+
+[ext_resource type="Script" uid="uid://cgfdkhetupg0x" path="res://features/main_menu/main_menu.gd" id="1_nya6c"]
+[ext_resource type="Theme" uid="uid://c23teoa8ureee" path="res://features/main_menu/themes/menu_theme.tres" id="2_tchvw"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nya6c"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.16078432, 0.14117648, 0.27058825, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.45490196, 0.3882353, 0.5529412, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_707fr"]
+border_color = Color(1, 0.8980392, 0.6039216, 1)
+
+[node name="MainMenu" type="Control" unique_id=572224335]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_nya6c")
+
+[node name="Background" type="ColorRect" parent="." unique_id=803302637]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09019608, 0.08235294, 0.16862746, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1477613905]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuPanel" type="PanelContainer" parent="CenterContainer" unique_id=1627542820]
+custom_minimum_size = Vector2(360, 430)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_nya6c")
+
+[node name="MenuContainer" type="VBoxContainer" parent="CenterContainer/MenuPanel" unique_id=1144945588]
+layout_mode = 2
+theme_override_constants/separation = 15
+alignment = 1
+
+[node name="Title" type="Label" parent="CenterContainer/MenuPanel/MenuContainer" unique_id=1997553256]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "The Game"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="CenterContainer/MenuPanel/MenuContainer" unique_id=1835165957]
+layout_mode = 2
+text = "It's a game"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="CenterContainer/MenuPanel/MenuContainer" unique_id=1912580450]
+layout_mode = 2
+
+[node name="NewGameButton" type="Button" parent="CenterContainer/MenuPanel/MenuContainer" unique_id=1660438543]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+theme = ExtResource("2_tchvw")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_707fr")
+text = "New Game"
+
+[node name="LoadGameButton" type="Button" parent="CenterContainer/MenuPanel/MenuContainer" unique_id=1386717473]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+theme = ExtResource("2_tchvw")
+theme_override_font_sizes/font_size = 16
+text = "Load Game"
+
+[node name="SettingButton" type="Button" parent="CenterContainer/MenuPanel/MenuContainer" unique_id=980849559]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+theme = ExtResource("2_tchvw")
+theme_override_font_sizes/font_size = 16
+text = "Setting"
+
+[node name="ExitButton" type="Button" parent="CenterContainer/MenuPanel/MenuContainer" unique_id=1445448770]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+theme = ExtResource("2_tchvw")
+theme_override_font_sizes/font_size = 16
+text = "Exit"

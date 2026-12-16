@@ -5,15 +5,15 @@ extends RefCounted
 # on the sphere. No per-tile terrain geometry is stored.
 const GENERATOR_VERSION: int = 1
 
-var seed: int
+var world_seed: int
 var continental_noise: FastNoiseLite
 var regional_noise: FastNoiseLite
 
 
-func _init(world_seed: int = 12345) -> void:
-	seed = world_seed
+func _init(initial_seed: int = 12345) -> void:
+	world_seed = initial_seed
 	continental_noise = FastNoiseLite.new()
-	continental_noise.seed = seed
+	continental_noise.seed = world_seed
 	continental_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	continental_noise.frequency = 0.65
 	continental_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
@@ -21,7 +21,7 @@ func _init(world_seed: int = 12345) -> void:
 	continental_noise.fractal_gain = 0.52
 
 	regional_noise = FastNoiseLite.new()
-	regional_noise.seed = seed + 104729
+	regional_noise.seed = world_seed + 104729
 	regional_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	regional_noise.frequency = 3.5
 	regional_noise.fractal_type = FastNoiseLite.FRACTAL_FBM

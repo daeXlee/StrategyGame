@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cie8nkg043556"]
 
-[ext_resource type="Script" uid="uid://dd780fdii12ok" path="res://ui/globe_minimap.gd" id="1_script"]
-[ext_resource type="PackedScene" uid="uid://dk0tfbklbb3hq" path="res://rendering/globe_3d.tscn" id="2_globe"]
+[ext_resource type="Script" uid="uid://dd780fdii12ok" path="res://features/globe_world_system/ui/globe_minimap.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://dk0tfbklbb3hq" path="res://features/globe_world_system/rendering/globe_3d.tscn" id="2_globe"]
 
 [node name="GlobeMinimap" type="SubViewportContainer" unique_id=1939174901]
 custom_minimum_size = Vector2(210, 210)

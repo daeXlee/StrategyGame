@@ -5,7 +5,6 @@
 [ext_resource type="Material" uid="uid://cepm8dx2sox3y" path="res://features/globe_world_system/rendering/projection_shader.tres" id="3_6rare"]
 [ext_resource type="PackedScene" uid="uid://bhhdok74wscwu" path="res://features/globe_world_system/ui/hud.tscn" id="3_feb5d"]
 [ext_resource type="Script" uid="uid://cxqtpdrthwflc" path="res://features/globe_world_system/rendering/path_overlay.gd" id="4_6rare"]
-[ext_resource type="Script" uid="uid://110yr6u1rcv" path="res://features/globe_world_system/rendering/globe_3d.gd" id="4_fc0e3"]
 
 [node name="GlobeWorldSystem" type="Node" unique_id=1870001279]
 script = ExtResource("1_e2o6t")
@@ -21,13 +20,6 @@ script = ExtResource("4_6rare")
 
 [node name="HUD" parent="." unique_id=548890386 instance=ExtResource("3_feb5d")]
 
-[node name="Globe3D" parent="HUD/GlobeMinimap/GlobeViewport" parent_id_path=PackedInt32Array(548890386, 997175554, 197754651) index="0" unique_id=1991644743]
-script = ExtResource("4_fc0e3")
-
-[node name="GlobeMesh" type="MeshInstance3D" parent="HUD/GlobeMinimap/GlobeViewport/Globe3D" index="0" unique_id=1536760421]
-
-[node name="GlobeCamera" type="Camera3D" parent="HUD/GlobeMinimap/GlobeViewport/Globe3D" index="1" unique_id=1736458128]
-
 [node name="Compass" parent="HUD" index="2" unique_id=1070290653]
 offset_left = 1617.0
 offset_top = 1013.0
@@ -37,4 +29,3 @@ offset_bottom = 1052.0
 [editable path="Map2D"]
 [editable path="HUD"]
 [editable path="HUD/GlobeMinimap"]
-[editable path="HUD/GlobeMinimap/GlobeViewport/Globe3D"]

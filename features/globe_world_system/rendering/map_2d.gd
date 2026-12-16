@@ -1,4 +1,4 @@
-class_name Map
+class_name Map2D
 extends Node2D
 
 # Requires: Map2D (Node2D) -> Camera2D, TerrainRenderer (MeshInstance2D)
@@ -20,6 +20,7 @@ extends Node2D
 @export var projection_material: ShaderMaterial
 
 const DRAG_THRESHOLD_PIXELS: float = 6.0
+const ZOOM_STEP: float = 1.15
 const SYNC_INTERVAL: float = 0.5
 
 signal tile_clicked(tile_id: int)
@@ -125,7 +126,7 @@ func global_to_tile(global_pos: Vector2) -> int:
 
 
 func update_hovered_tile() -> void:
-	var tile_id := global_to_tile(get_global_mouse_position())
+	var tile_id: int = global_to_tile(get_global_mouse_position())
 	if tile_id == hovered_tile:
 		return
 	hovered_tile = tile_id
@@ -133,7 +134,10 @@ func update_hovered_tile() -> void:
 		terrain.clear_hover()
 	else:
 		terrain.update_hover(tile_id)
-	hover_tile_updated.emit(tile_id)
+	# Gameplay hover is paused while dragging so that path previews don't run
+	# A* for every tile the cursor crosses. See _cancel_press().
+	if not is_dragging:
+		hover_tile_updated.emit(tile_id)
 
 
 func update_selected_tile(tile_id: int) -> void:
@@ -157,35 +161,39 @@ func _process(delta: float) -> void:
 
 # Should only handle map / terrain specific inputs
 func _unhandled_input(event: InputEvent) -> void:
-	if topology == null: return
+	if topology == null:
+		return
 
-	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-		match button.button_index:
-			MOUSE_BUTTON_LEFT:
-				if button.pressed:
-					is_left_pressed = true
-					press_position = button.position
-				else:
-					_finish_left_press()
-			MOUSE_BUTTON_WHEEL_UP:
-				if button.pressed:
-					_change_zoom(1.15)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				if button.pressed:
-					_change_zoom(1.0 / 1.15)
+	if event.is_action_pressed("zoom_in"):
+		_change_zoom(ZOOM_STEP)
+	elif event.is_action_pressed("zoom_out"):
+		_change_zoom(1.0 / ZOOM_STEP)
+	elif event.is_action_pressed("left_click") and event is InputEventMouse:
+		is_left_pressed = true
+		press_position = (event as InputEventMouse).position
+	elif event.is_action_released("left_click"):
+		_finish_left_press()
 	elif event is InputEventMouseMotion:
-		var motion := event as InputEventMouseMotion
-		if is_left_pressed:
-			# A release ouside the iwndow may never reach this handler.
-			if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not get_viewport().get_visible_rect().has_point(motion.position):
-				_cancel_press()
-			elif is_dragging:
-				_drag_globe(motion.relative)
-			elif motion.position.distance_to(press_position) >= DRAG_THRESHOLD_PIXELS:
-				# The press just became a drag. Apply the movement
-				is_dragging = true
-				_drag_globe(motion.position - press_position)
+		_handle_mouse_motion(event as InputEventMouseMotion)
+
+
+func _handle_mouse_motion(motion: InputEventMouseMotion) -> void:
+	if is_left_pressed:
+		# A release outside the window may never reach this handler.
+		if not Input.is_action_pressed("left_click") \
+		or not get_viewport().get_visible_rect().has_point(motion.position):
+			_cancel_press()
+		elif is_dragging:
+			_drag_globe(motion.relative)
+		elif motion.position.distance_to(press_position) >= DRAG_THRESHOLD_PIXELS:
+			# The press just became a drag. Apply the movement since the
+			# press so no pixels are lost to the threshold.
+			is_dragging = true
+			hover_tile_updated.emit(-1)  # Clears path previews while panning.
+			_drag_globe(motion.position - press_position)
+
+	# While dragging, the rotation already refreshes the hovered tile.
+	if not is_dragging:
 		update_hovered_tile()
 
 
@@ -203,8 +211,12 @@ func _cancel_press() -> void:
 	var was_dragging: bool = is_dragging
 	is_left_pressed = false
 	is_dragging = false
-	if was_dragging and topology != null and view_dirty:
+	if not was_dragging or topology == null:
+		return
+	if view_dirty:
 		_reconcile_view()
+	# Gameplay hover resumes now that the drag is over.
+	hover_tile_updated.emit(hovered_tile)
 
 
 func _drag_globe(relative: Vector2) -> void:

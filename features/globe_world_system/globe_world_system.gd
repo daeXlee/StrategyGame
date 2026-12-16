@@ -10,11 +10,17 @@ signal entity_movement_finished(entity: Node2D)
 @export var world_frequency: int = 200
 @export var world_seed: int = 12346
 
-@onready var map: Map = $Map2D
+@onready var map: Map2D = $Map2D
 @onready var hud: HUD = $HUD
 
 var world: GlobeWorld
 var navigation: GlobeNavigation
+# Single-entry route cache: the hover preview and the click that follows it
+# ask for the same route. The graph is static today. If tiles ever become
+# blocked or costs change, reset _cached_from to -1.
+var _cached_route: PackedInt64Array = PackedInt64Array()
+var _cached_from: int = -1
+var _cached_to: int = -1
 
 var north_pole: Vector3
 var south_pole: Vector3
@@ -68,7 +74,12 @@ func move_entity(entity: Node2D, tile_path: PackedInt64Array) -> void:
 func find_path(from_tile: int, to_tile: int) -> PackedInt64Array:
 	if world == null:
 		return PackedInt64Array()
-	return world.find_tile_path(from_tile, to_tile)
+	if from_tile != _cached_from or to_tile != _cached_to:
+		_cached_route = world.find_tile_path(from_tile, to_tile)
+		_cached_from = from_tile
+		_cached_to = to_tile
+	# Callers get their own copy so they can't change the cache.
+	return _cached_route.duplicate()
 
 
 func show_path(route: PackedInt64Array, reachable_steps: int) -> void:

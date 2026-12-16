@@ -1,14 +1,21 @@
+class_name Globe3D
 extends Node3D
 
-# Reusable 3D globe renderer. It has no knowledge of the minimap, HUD,
-# SubViewport, screen position, or UI size.
-# Call setup() with the SAME GlobeViewState used by Map2D.
+# Reusable 3D globe renderer for the minimap. It has no knowledge of the HUD,
+# SubViewport size, or screen position. Call setup() with the SAME
+# GlobeViewState used by Map2D.
+#
+# The mesh is a latitude/longitude grid whose vertex colors come from the
+# terrain generator, so its cost does not depend on the number of tiles.
+# The SubViewport renders only when the orientation changes.
 
-#const PREVIEW_FREQUENCY: int = 200
+const LATITUDE_SEGMENTS: int = 128
+const LONGITUDE_SEGMENTS: int = 256
 
-var view_state: GlobeViewState
 @onready var globe_mesh: MeshInstance3D = $GlobeMesh
 @onready var globe_camera: Camera3D = $GlobeCamera
+
+var view_state: GlobeViewState
 var terrain_generator: TerrainGenerator
 
 
@@ -23,12 +30,12 @@ func setup(
 	if shared_topology == null:
 		push_error("Globe3D requires a topology.")
 		return
-		
+
 	if terrain_generator == null:
 		push_error("Globe3D requires a terrain generator.")
 		return
 
-	globe_mesh.mesh = _build_globe_mesh(shared_topology)
+	globe_mesh.mesh = _build_globe_mesh(shared_topology.radius)
 
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -44,33 +51,45 @@ func setup(
 	globe_camera.look_at(Vector3.ZERO, Vector3.UP)
 	globe_camera.current = true
 
-	view_state.orientation_changed.connect(
-		_update_globe_orientation
-	)
+	var sub_viewport := get_viewport() as SubViewport
+	if sub_viewport != null:
+		# A resized render target comes back blank until it renders again.
+		sub_viewport.size_changed.connect(_request_render)
+
+	view_state.orientation_changed.connect(_update_globe_orientation)
 	_update_globe_orientation()
 
 
-func _build_globe_mesh(topology: GlobeTopology) -> ArrayMesh:
+func _build_globe_mesh(radius: float) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
+	var columns: int = LONGITUDE_SEGMENTS + 1
 
-	for tile_id in range(topology.get_tile_count()):
-		var face: PackedInt32Array = topology.faces[tile_id]
-		var start: int = vertices.size()
-		# Match Map2D's existing tile colors.
-		var color: Color = terrain_generator.sample_color(
-			topology.tile_centers[tile_id]
-		)
+	# The first and last column share positions (and therefore colors), so
+	# there is no visible seam.
+	for row in range(LATITUDE_SEGMENTS + 1):
+		var polar: float = PI * float(row) / float(LATITUDE_SEGMENTS)
+		var ring_radius: float = sin(polar)
+		var y: float = cos(polar)
+		for column in range(columns):
+			var azimuth: float = TAU * float(column) / float(LONGITUDE_SEGMENTS)
+			var direction := Vector3(
+				ring_radius * cos(azimuth), y, ring_radius * sin(azimuth)
+			)
+			vertices.append(direction * radius)
+			colors.append(terrain_generator.sample_color(direction))
 
-		for vertex_id in face:
-			vertices.append(topology.vertices[vertex_id])
-			colors.append(color)
-
-		for i in range(1, face.size() - 1):
-			indices.append(start)
-			indices.append(start + i)
-			indices.append(start + i + 1)
+	for row in range(LATITUDE_SEGMENTS):
+		for column in range(LONGITUDE_SEGMENTS):
+			var top_left: int = row * columns + column
+			var bottom_left: int = top_left + columns
+			indices.append(top_left)
+			indices.append(bottom_left)
+			indices.append(top_left + 1)
+			indices.append(top_left + 1)
+			indices.append(bottom_left)
+			indices.append(bottom_left + 1)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -96,3 +115,12 @@ func _update_globe_orientation() -> void:
 		Vector3(east.y, north.y, center.y),
 		Vector3(east.z, north.z, center.z)
 	)
+	_request_render()
+
+
+# Renders the minimap once. The SubViewport switches itself back to disabled
+# afterwards, so idle frames cost nothing.
+func _request_render() -> void:
+	var sub_viewport := get_viewport() as SubViewport
+	if sub_viewport != null:
+		sub_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

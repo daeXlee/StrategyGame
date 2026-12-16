@@ -1,5 +1,17 @@
 extends Node
 
+#region Scene Management
+func change_scene(scene_path: String) -> void:
+	get_tree().change_scene_to_file.call_deferred(scene_path)
+#endregion
+
+
+#region Save / Load File
+func has_save_file() -> bool:
+	return false
+#endregion
+
+
 # GLOBAL STATE VARIABLES
 var current_turn: int = 1
 var current_player_index: int = 0

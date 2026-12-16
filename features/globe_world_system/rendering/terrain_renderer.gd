@@ -1,6 +1,9 @@
 class_name TerrainRenderer
 extends Node2D
 
+const HOVER_COLOR: Color = Color(1.0, 1.0, 0.0, 1.0)
+const SELECTION_COLOR: Color = Color(1.0, 1.0, 0.0, 0.3)
+
 @onready var hover_outline: MeshInstance2D = $HoverOutline
 @onready var selection_overlay: MeshInstance2D = $SelectionOverlay 
 
@@ -14,6 +17,51 @@ var chunk_cap_radii := PackedFloat32Array()
 var chunk_nodes: Dictionary = {}  # chunk ID -> MeshInstance2D
 var last_used: Dictionary = {}  # chunk ID -> last-use counter
 var usage_counter: int = 0
+
+#region MeshData Class
+# Accumulates 2D mesh arrays for tile polygons, using the packing convention.
+class MeshData extends RefCounted:
+	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+
+	# Appends the corners of one tile. Returns the index of the first corner.
+	func add_tile(topology: GlobeTopology, tile_id: int, color: Color) -> int:
+		var start: int = vertices.size()
+		for vertex_id in topology.faces[tile_id]:
+			var p: Vector3 = topology.vertices[vertex_id]
+			vertices.append(Vector2(p.x, p.y))
+			uvs.append(Vector2(p.z, 0.0))
+			colors.append(color)
+		return start
+
+	# Triangle fan over a convex polygon (for filled meshes).
+	func add_fill(start: int, corner_count: int) -> void:
+		for i in range(1, corner_count - 1):
+			indices.append(start)
+			indices.append(start + i)
+			indices.append(start + i + 1)
+
+	# Closed loop of line segments (for PRIMITIVE_LINES outlines).
+	func add_outline(start: int, corner_count: int) -> void:
+		for i in range(corner_count):
+			indices.append(start + i)
+			indices.append(start + (i + 1) % corner_count)
+
+	func to_mesh(primitive: Mesh.PrimitiveType) -> ArrayMesh:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(
+			primitive, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES
+		)
+		return mesh
+#endregion
 
 
 func initialize(
@@ -29,7 +77,8 @@ func initialize(
 	max_cached_chunks = cache_limit
 	material = shared_material
 	_build_chunk_index()
-	_set_render_size()
+	_set_whole_globe_bounds(hover_outline)
+	_set_whole_globe_bounds(selection_overlay)
 
 
 func get_chunk_count() -> int:
@@ -80,67 +129,20 @@ func update_visible_chunks(
 
 
 func update_hover(tile_id: int) -> void:
-	var vertices := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	var face: PackedInt32Array = topology.faces[tile_id]
-	
-	for vertex_id in face:
-		var p: Vector3 = topology.vertices[vertex_id]
-		vertices.append(Vector2(p.x, p.y))
-		uvs.append(Vector2(p.z, 0.0))
-		colors.append(Color.YELLOW)
-	
-	for i in range(vertices.size()):
-		indices.append(i)
-		indices.append((i + 1) % vertices.size())
-	
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	hover_outline.mesh = mesh
-
+	var data := MeshData.new()
+	var start: int = data.add_tile(topology, tile_id, HOVER_COLOR)
+	data.add_outline(start, topology.faces[tile_id].size())
+	hover_outline.mesh = data.to_mesh(Mesh.PRIMITIVE_LINES)
 
 func clear_hover() -> void:
 	hover_outline.mesh = null
 
 
 func update_selection(tile_id: int) -> void:
-	var vertices := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	var face: PackedInt32Array = topology.faces[tile_id]
-	var start: int = vertices.size()
-
-	for vertex_id in face:
-		var p: Vector3 = topology.vertices[vertex_id]
-		vertices.append(Vector2(p.x, p.y))
-		uvs.append(Vector2(p.z, 0.0))
-		colors.append(Color.YELLOW * Color(1, 1, 1, 0.3))
-
-	for i in range(1, face.size() - 1):
-		indices.append(start)
-		indices.append(start + i)
-		indices.append(start + i + 1)
-	
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	selection_overlay.mesh = mesh
+	var data := MeshData.new()
+	var start: int = data.add_tile(topology, tile_id, SELECTION_COLOR)
+	data.add_fill(start, topology.faces[tile_id].size())
+	selection_overlay.mesh = data.to_mesh(Mesh.PRIMITIVE_TRIANGLES)
 
 
 func clear_selection() -> void:
@@ -202,57 +204,20 @@ func _build_chunk_index() -> void:
 
 
 func _create_chunk_mesh(chunk_id: int) -> void:
-	var mesh_vertices := PackedVector2Array()
-	var mesh_uvs := PackedVector2Array()
-	var mesh_colors := PackedColorArray()
-	var indices := PackedInt32Array()
-
+	var data := MeshData.new()
 	for tile_id in chunk_tile_ids[chunk_id]:
-		var face: PackedInt32Array = topology.faces[tile_id]
-		var start: int = mesh_vertices.size()
 		# One terrain sample per tile: cheap first milestone.
 		# Each tile gets a color from the same continuous spherical field.
 		var color: Color = terrain_generator.sample_color(topology.tile_centers[tile_id])
+		var start: int = data.add_tile(topology, tile_id, color)
+		data.add_fill(start, topology.faces[tile_id].size())
 
-		for vertex_id in face:
-			var p: Vector3 = topology.vertices[vertex_id]
-			# Packing convention: sphere (x,y,z) -> VERTEX.xy + UV.x.
-			mesh_vertices.append(Vector2(p.x, p.y))
-			mesh_uvs.append(Vector2(p.z, 0.0))
-			mesh_colors.append(color)
-
-		for i in range(1, face.size() - 1):
-			indices.append(start)
-			indices.append(start + i)
-			indices.append(start + i + 1)
-
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = mesh_vertices
-	arrays[Mesh.ARRAY_TEX_UV] = mesh_uvs
-	arrays[Mesh.ARRAY_COLOR] = mesh_colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(
-		Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-		Mesh.ARRAY_FLAG_USE_2D_VERTICES
-	)
-		
 	var chunk := MeshInstance2D.new()
 	chunk.name = "Chunk_%d" % chunk_id
-	chunk.mesh = mesh
+	chunk.mesh = data.to_mesh(Mesh.PRIMITIVE_TRIANGLES)
 	chunk.use_parent_material = true
 	add_child(chunk)
-	chunk.position = Vector2.ZERO
-	
-	# Shader-projected geometry does not fit the original mesh's 2D AABB.
-	# A conservative whole-globe bound prevents false engine culling.
-	var r: float = topology.radius
-	RenderingServer.canvas_item_set_custom_rect(
-		chunk.get_canvas_item(), true,
-		Rect2(-r, -r, 2.0 * r, 2.0 * r)
-	)
+	_set_whole_globe_bounds(chunk)
 	chunk_nodes[chunk_id] = chunk
 
 
@@ -277,16 +242,10 @@ func _evict_inactive_chunks(wanted: Dictionary) -> void:
 		old_node.queue_free()
 
 
-func _set_render_size() -> void:
+# Shader-projected geometry does not fit the original mesh's 2D AABB. A
+# conservative whole-globe bound prevents false engine culling.
+func _set_whole_globe_bounds(item: CanvasItem) -> void:
 	var r: float = topology.radius
 	RenderingServer.canvas_item_set_custom_rect(
-		hover_outline.get_canvas_item(),
-		true,
-		Rect2(-r, -r, 2.0 * r, 2.0 * r)
-	)
-	
-	RenderingServer.canvas_item_set_custom_rect(
-		selection_overlay.get_canvas_item(),
-		true,
-		Rect2(-r, -r, 2.0 * r, 2.0 * r)
+		item.get_canvas_item(), true, Rect2(-r, -r, 2.0 * r, 2.0 * r)
 	)
