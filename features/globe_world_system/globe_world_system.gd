@@ -3,7 +3,8 @@ extends Node
 
 # -1 means the click was off the globe
 signal tile_hovered(tile_id: int)
-signal tile_clicked(tile_id: int) 
+signal tile_clicked(tile_id: int)
+signal entity_movement_finished(entity: Node2D)
 
 # Game is the composition root: one topology, one graph, one character.
 @export var world_frequency: int = 200
@@ -34,6 +35,7 @@ func initialize() -> void:
 	map.initialize(view_state, world)
 	map.hover_tile_updated.connect(_on_map_tile_hovered)
 	map.tile_clicked.connect(_on_map_tile_selected)
+	map.entity_movement_finished.connect(_on_map_entity_movement_finished)
 	
 	_identify_poles()
 	hud.initialize(view_state, topology, terrain_generator, north_pole)
@@ -81,23 +83,6 @@ func clear_path() -> void:
 
 func _on_map_tile_selected(tile_id: int) -> void:
 	tile_clicked.emit(tile_id)
-	## Path requests are owned by Game, never by Map2D or HUD.
-	#var route: PackedInt64Array = navigation.find_path(
-		#character.current_tile_id, destination_tile_id
-	#)
-	#if route.is_empty():
-		#return
-	## Finish the current tile edge before accepting a new route, so
-	## movement always starts at the tile-center represented by its ID.
-	#if character.edge_progress > 0.0:
-		#return
-	#character.follow_path(route)
-
-
-func _process(delta: float) -> void:
-	pass
-	#if character != null:
-		#character.advance(delta, map.topology)
 
 
 func _identify_poles() -> void:
@@ -133,3 +118,7 @@ func _identify_poles() -> void:
 
 func _on_map_tile_hovered(tile_id: int) -> void:
 	tile_hovered.emit(tile_id)
+
+
+func _on_map_entity_movement_finished(entity: Node2D) -> void:
+	entity_movement_finished.emit(entity)

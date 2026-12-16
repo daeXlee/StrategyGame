@@ -18,6 +18,7 @@ var next_unit_id: int = 1
 
 func _ready() -> void:
 	movement = UnitMovement.new(unit_manager)
+	EventBus.turn_started.connect(_on_turn_started)
 
 
 func spawn_unit(data: UnitData, owner_id: int, tile_id: int) -> Unit:
@@ -54,3 +55,8 @@ func move_unit_along_path(unit: Unit, route: PackedInt64Array) -> PackedInt64Arr
 	if not walked.is_empty():
 		unit_moved.emit(unit, walked)
 	return walked
+
+
+func _on_turn_started() -> void:
+	for unit in unit_manager.get_all_units():
+		unit.start_turn()

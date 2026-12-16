@@ -24,6 +24,7 @@ const SYNC_INTERVAL: float = 0.5
 
 signal tile_clicked(tile_id: int)
 signal hover_tile_updated(tile_id: int)
+signal entity_movement_finished(entity: Node2D)
 
 var view_state: GlobeViewState  # Single source of geographic orientation (including slider roll).
 var terrain_generator: TerrainGenerator
@@ -106,11 +107,12 @@ func add_unit(unit: Unit) -> void:
 
 
 # tile_path[0] is the start tile; the last element is the destination.
+# The sprite animates along the path; entity_movement_finished fires on arrival.
 func move_entity(entity: Node2D, tile_path: PackedInt64Array) -> void:
-	if tile_path.is_empty():
-		return
-	var destination_tile: int = int(tile_path[tile_path.size() - 1])
-	entity_overlay.set_entity_position(entity, topology.get_tile_center(destination_tile))
+	var points := PackedVector3Array()
+	for tile_id in tile_path:
+		points.append(topology.get_tile_center(int(tile_id)))
+	entity_overlay.move_entity_along(entity, points)
 
 
 func global_to_tile(global_pos: Vector2) -> int:
@@ -275,6 +277,10 @@ func _on_orientation_changed() -> void:
 	entity_overlay.refresh()
 	path_overlay.refresh()
 	update_hovered_tile()
+
+
+func _on_entity_movement_finished(entity: Node2D) -> void:
+	entity_movement_finished.emit(entity)
 
 
 func _update_projection() -> void:

@@ -35,3 +35,7 @@ func get_size() -> Vector2:
 
 func set_selected(value: bool) -> void:
 	selection_indicator.visible = value
+
+
+func start_turn() -> void:
+	remaining_movement = unit_data.movement_range

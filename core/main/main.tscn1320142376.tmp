@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://dd17u7ew2srkx"]
+
+[ext_resource type="Script" uid="uid://darlfy20m6l6i" path="res://core/main/main.gd" id="1_8fcwd"]
+[ext_resource type="PackedScene" uid="uid://dbdrt8wcey3n6" path="res://features/unit_system/unit_system.tscn" id="3_vwfi5"]
+[ext_resource type="PackedScene" uid="uid://b2o56x1yles57" path="res://features/globe_world_system/globe_world_system.tscn" id="4_yibi5"]
+
+[node name="Main" type="Node2D" unique_id=418889611]
+script = ExtResource("1_8fcwd")
+
+[node name="UnitSystem" parent="." unique_id=1887095181 instance=ExtResource("3_vwfi5")]
+
+[node name="GlobeWorldSystem" parent="." unique_id=1870001279 instance=ExtResource("4_yibi5")]
