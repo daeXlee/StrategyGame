@@ -69,6 +69,8 @@ func update_visible_chunks(
 
 		if not chunk_nodes.has(chunk_id):
 			_create_chunk_mesh(chunk_id)
+		elif dirty_chunks.has(chunk_id):
+			_refresh_chunk_colors(chunk_id)
 		var node: MeshInstance2D = chunk_nodes[chunk_id]
 		node.visible = true
 
