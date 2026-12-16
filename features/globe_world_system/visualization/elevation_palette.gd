@@ -4,7 +4,7 @@ extends RefCounted
 # Switch between the original eight discrete terrain colors and the newer
 # smooth/interpolated elevation palette. Only affects elevation map mode.
 # Set true for the original colors; false for the newer varied colors.
-const USE_CLASSIC_TILE_COLORS: bool = false
+const USE_CLASSIC_TILE_COLORS: bool = true
 
 # Original color stops from TerrainGenerator.sample_color().
 # These are discrete bands: no interpolation between colors.

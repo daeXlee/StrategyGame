@@ -81,6 +81,9 @@ func initialize(state: GlobeViewState, globe_world: GlobeWorld) -> void:
 	# Renderer now takes GlobeWorld, never TerrainGenerator.
 	terrain.initialize(world, topology, projection_material, tiles_per_chunk, max_cached_chunks)
 	entity_overlay.setup(topology, view_state, tile_spacing)
+	entity_overlay.movement_finished.connect(
+		entity_movement_finished.emit
+	)
 	path_overlay.setup(topology, view_state, tile_spacing)
 	_reconcile_view()
 
@@ -97,12 +100,12 @@ func add_unit(unit: Unit) -> void:
 		entity_overlay.refresh()
 
 func move_entity(entity: Node2D, tile_path: PackedInt64Array) -> void:
-	if not is_instance_valid(entity) or tile_path.is_empty():
-		return
-	var destination_tile: int = int(tile_path[tile_path.size() - 1])
-	entity_overlay.set_entity_position(entity, topology.get_tile_center(destination_tile))
-	# Movement is instantaneous in this Map implementation.
-	entity_movement_finished.emit(entity)
+	var points := PackedVector3Array()
+
+	for tile_id in tile_path:
+		points.append(topology.get_tile_center(int(tile_id)))
+
+	entity_overlay.move_entity_along(entity, points)
 
 func global_to_tile(global_pos: Vector2) -> int:
 	var spherical_position: Vector3 = Map2DProjection.unproject(
@@ -235,6 +238,9 @@ func _change_zoom(factor: float) -> void:
 	path_overlay.refresh()
 	_reconcile_view()
 
+func _on_entity_movement_finished(entity: Node2D) -> void:
+	entity_movement_finished.emit(entity)
+	
 func _on_orientation_changed() -> void:
 	_update_projection()
 	view_dirty = true

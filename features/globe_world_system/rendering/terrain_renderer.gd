@@ -69,8 +69,6 @@ func update_visible_chunks(
 
 		if not chunk_nodes.has(chunk_id):
 			_create_chunk_mesh(chunk_id)
-		elif dirty_chunks.has(chunk_id):
-			_refresh_chunk_colors(chunk_id)
 		var node: MeshInstance2D = chunk_nodes[chunk_id]
 		node.visible = true
 
@@ -266,27 +264,43 @@ func _refresh_chunk_colors(chunk_id: int) -> void:
 	dirty_chunks.erase(chunk_id)
 
 
-# This is the stable renderer contract: one signal, no geology awareness.
-# Hidden meshes are only marked dirty; they are rebuilt when visible again.
+# A color notification never rebuilds meshes synchronously. Rebuilding hundreds
+# of visible chunks in a signal callback caused a main-thread stall.
+# The previous visibility/chunk-building path is left unchanged.
 func _on_terrain_colors_changed(tile_ids: PackedInt32Array, all_tiles: bool) -> void:
-	var affected: Dictionary = {}
 	if all_tiles:
 		for chunk_id in chunk_nodes.keys():
-			affected[chunk_id] = true
+			dirty_chunks[chunk_id] = true
 	else:
 		for tile_id in tile_ids:
 			if tile_id < 0 or tile_id >= tile_to_chunk.size():
 				continue
 			var chunk_id: int = tile_to_chunk[tile_id]
-			if chunk_id >= 0 and chunk_nodes.has(chunk_id):
-				affected[chunk_id] = true
+			if chunk_nodes.has(chunk_id):
+				dirty_chunks[chunk_id] = true
 
-	for chunk_id in affected.keys():
+
+# Refresh cached visible chunks incrementally, so a global map-mode/sea-level
+# change cannot reconstruct all their meshes in a single frame. Hidden chunks
+# stay dirty and refresh when visible, also incrementally.
+func _process(_delta: float) -> void:
+	if dirty_chunks.is_empty():
+		return
+	var frame_start_us: int = Time.get_ticks_usec()
+	var refreshed: int = 0
+	for chunk_id in dirty_chunks.keys():
+		if not chunk_nodes.has(chunk_id):
+			dirty_chunks.erase(chunk_id)
+			continue
 		var node: MeshInstance2D = chunk_nodes[chunk_id]
-		if node.visible:
-			_refresh_chunk_colors(chunk_id)
-		else:
-			dirty_chunks[chunk_id] = true
+		if not node.visible:
+			continue
+		_refresh_chunk_colors(int(chunk_id))
+		refreshed += 1
+		# The time budget is checked between meshes. A single mesh creation
+		# cannot be interrupted, but this prevents hundreds in one frame.
+		if refreshed >= 4 or Time.get_ticks_usec() - frame_start_us >= 3000:
+			break
 
 
 func _evict_inactive_chunks(wanted: Dictionary) -> void:
