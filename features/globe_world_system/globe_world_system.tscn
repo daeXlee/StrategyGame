@@ -29,3 +29,4 @@ offset_bottom = 1052.0
 [editable path="Map2D"]
 [editable path="HUD"]
 [editable path="HUD/GlobeMinimap"]
+[editable path="HUD/GlobeMinimap/GlobeViewport/Globe3D"]

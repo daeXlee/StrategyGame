@@ -6,6 +6,7 @@ extends Node2D
 
 const LINE_WIDTH_IN_TILES: float = 0.15
 const MARKER_RADIUS_IN_TILES: float = 0.22
+const LINE_WIDTH_PX: float = 2.0
 const REACHABLE_COLOR: Color = Color(1.0, 0.85, 0.4, 0.9)
 const UNREACHABLE_COLOR: Color = Color(1.0, 0.85, 0.4, 0.3)
 
@@ -54,7 +55,9 @@ func _draw() -> void:
 	if route.size() < 2 or topology == null or view_state == null:
 		return
 
-	var width: float = tile_spacing * LINE_WIDTH_IN_TILES
+	#var width: float = tile_spacing * LINE_WIDTH_IN_TILES
+	var canvas_scale: float = get_global_transform_with_canvas().x.length()
+	var width: float = LINE_WIDTH_PX / maxf(canvas_scale, 0.0001)
 
 	# Segment i joins route[i] and route[i + 1], which is step i + 1.
 	for i in range(route.size() - 1):
@@ -68,7 +71,7 @@ func _draw() -> void:
 		draw_line(
 			Map2DProjection.project(from_pos, view_state),
 			Map2DProjection.project(to_pos, view_state),
-			color, width, true
+			color, width, false
 		)
 
 	if reachable_steps > 0:

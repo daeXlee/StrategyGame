@@ -36,22 +36,3 @@ func sample_elevation(sphere_position: Vector3) -> float:
 	var continental: float = continental_noise.get_noise_3dv(p * 4.0)
 	var regional: float = regional_noise.get_noise_3dv(p * 4.0)
 	return continental * 3400.0 + regional * 650.0 - 250.0
-
-
-func sample_color(sphere_position: Vector3) -> Color:
-	var height_m: float = sample_elevation(sphere_position)
-	if height_m < -1800.0:
-		return Color(0.06, 0.18, 0.39)
-	if height_m < -200.0:
-		return Color(0.11, 0.30, 0.52)
-	if height_m < 0.0:
-		return Color(0.19, 0.43, 0.61)
-	if height_m < 150.0:
-		return Color(0.72, 0.69, 0.46)
-	if height_m < 1000.0:
-		return Color(0.31, 0.55, 0.30)
-	if height_m < 2100.0:
-		return Color(0.48, 0.46, 0.32)
-	if height_m < 3200.0:
-		return Color(0.58, 0.56, 0.53)
-	return Color(0.92, 0.93, 0.92)

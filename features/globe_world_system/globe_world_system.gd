@@ -44,7 +44,7 @@ func initialize() -> void:
 	map.entity_movement_finished.connect(_on_map_entity_movement_finished)
 	
 	_identify_poles()
-	hud.initialize(view_state, topology, terrain_generator, north_pole)
+	hud.initialize(view_state, topology, world, north_pole)
 
 
 func get_tile(global_pos: Vector2) -> int:
