@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bhhdok74wscwu"]
 
-[ext_resource type="Script" uid="uid://uc4qj5qpmno8" path="res://ui/hud.gd" id="1_hud"]
-[ext_resource type="PackedScene" uid="uid://cie8nkg043556" path="res://ui/globe_minimap.tscn" id="2_map"]
-[ext_resource type="Script" uid="uid://drox86cgdeb82" path="res://ui/compass.gd" id="3_546lt"]
+[ext_resource type="Script" uid="uid://uc4qj5qpmno8" path="res://features/globe_world_system/ui/hud.gd" id="1_hud"]
+[ext_resource type="PackedScene" uid="uid://cie8nkg043556" path="res://features/globe_world_system/ui/globe_minimap.tscn" id="2_map"]
+[ext_resource type="Script" uid="uid://drox86cgdeb82" path="res://features/globe_world_system/ui/compass.gd" id="3_546lt"]
 
 [node name="HUD" type="CanvasLayer" unique_id=177435449]
 script = ExtResource("1_hud")

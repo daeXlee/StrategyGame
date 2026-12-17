@@ -1,7 +1,7 @@
 extends SubViewportContainer
 
 # UI framing only. The Globe3D scene owns globe rendering.
-@onready var globe_3d: Node3D = $GlobeViewport/Globe3D
+@onready var globe_3d: Globe3D = $GlobeViewport/Globe3D
 
 
 func setup(

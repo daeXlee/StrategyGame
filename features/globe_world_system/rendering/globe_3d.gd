@@ -1,9 +1,17 @@
+class_name Globe3D
 extends Node3D
 
 # Reusable 3D globe renderer. Both the 2D map and the minimap obtain tile
 # colors through GlobeWorld -> MapVisualization.
+# The mesh is a latitude/longitude grid whose vertex colors come from the
+# terrain generator, so its cost does not depend on the number of tiles.
+# The SubViewport renders only when the orientation changes.
+
+const LATITUDE_SEGMENTS: int = 128
+const LONGITUDE_SEGMENTS: int = 256
 
 var view_state: GlobeViewState
+var terrain_generator: TerrainGenerator
 var world: GlobeWorld
 var topology: GlobeTopology
 
@@ -14,6 +22,7 @@ var _tile_vertex_offsets: PackedInt32Array = PackedInt32Array()
 
 @onready var globe_mesh: MeshInstance3D = $GlobeMesh
 @onready var globe_camera: Camera3D = $GlobeCamera
+
 
 
 func setup(
@@ -36,20 +45,24 @@ func setup(
 	view_state = shared_view_state
 	world = shared_world
 	topology = shared_topology
-	globe_mesh.mesh = _build_globe_mesh(shared_topology)
+	globe_mesh.mesh = _build_globe_mesh()
 
 	var surface_material := StandardMaterial3D.new()
 	surface_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	surface_material.vertex_color_use_as_albedo = true
 	surface_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	globe_mesh.material_override = surface_material
-
 	globe_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	globe_camera.size = shared_topology.radius * 2.4
 	globe_camera.position = Vector3(0.0, 0.0, shared_topology.radius * 3.0)
 	globe_camera.look_at(Vector3.ZERO, Vector3.UP)
 	globe_camera.current = true
 
+	var sub_viewport := get_viewport() as SubViewport
+	if sub_viewport != null:
+		# A resized render target comes back blank until it renders again.
+		sub_viewport.size_changed.connect(_request_render)
+	
 	if not view_state.orientation_changed.is_connected(_update_globe_orientation):
 		view_state.orientation_changed.connect(_update_globe_orientation)
 	_update_globe_orientation()
@@ -57,7 +70,7 @@ func setup(
 		world.terrain_colors_changed.connect(_on_terrain_colors_changed)
 
 
-func _build_globe_mesh(topology: GlobeTopology) -> ArrayMesh:
+func _build_globe_mesh() -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
@@ -128,3 +141,12 @@ func _update_globe_orientation() -> void:
 		Vector3(east.y, north.y, center.y),
 		Vector3(east.z, north.z, center.z)
 	)
+	_request_render()
+
+
+# Renders the minimap once. The SubViewport switches itself back to disabled
+# afterwards, so idle frames cost nothing.
+func _request_render() -> void:
+	var sub_viewport := get_viewport() as SubViewport
+	if sub_viewport != null:
+		sub_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

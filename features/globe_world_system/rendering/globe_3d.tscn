@@ -1,7 +1,10 @@
 [gd_scene format=3 uid="uid://dk0tfbklbb3hq"]
 
+[ext_resource type="Script" uid="uid://110yr6u1rcv" path="res://features/globe_world_system/rendering/globe_3d.gd" id="1_kyn4a"]
+
 [node name="Globe3d" type="Node3D" unique_id=1376360021]
+script = ExtResource("1_kyn4a")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=1849467874]
+[node name="GlobeCamera" type="Camera3D" parent="." unique_id=1849467874]
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=789437977]
+[node name="GlobeMesh" type="MeshInstance3D" parent="." unique_id=789437977]

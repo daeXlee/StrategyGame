@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="StrategyGame"
-run/main_scene="uid://dd17u7ew2srkx"
+run/main_scene="uid://cup1t5wn44a8b"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
