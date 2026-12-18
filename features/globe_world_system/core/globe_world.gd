@@ -271,3 +271,47 @@ func get_plate_id(tile_id: int) -> int:
 
 func get_crust_type(tile_id: int) -> int:
 	return geology.get_crust_type(tile_id) if geology != null else -1
+
+
+# Save/load. Each domain serializes its own state; this composes them.
+# If load_from_dict() returns false, treat the world as unusable (a domain
+# may already have been applied) and return to the menu.
+func to_save_dict() -> Dictionary:
+	var result: Dictionary = {
+		"topology_frequency": topology.frequency,
+		"world_seed": terrain_generator.world_seed,
+		"generator_version": TerrainGenerator.GENERATOR_VERSION,
+		"terrain": terrain.to_save_dict(),
+	}
+	if geology != null:
+		result["geology"] = geology.to_save_dict()
+	return result
+
+
+func load_from_dict(saved: Dictionary) -> bool:
+	if int(saved.get("topology_frequency", -1)) != topology.frequency:
+		push_error("GlobeWorld.load_from_dict: save was made at frequency %s, world is %d" % [
+			str(saved.get("topology_frequency")), topology.frequency
+		])
+		return false
+	if int(saved.get("generator_version", -1)) != TerrainGenerator.GENERATOR_VERSION:
+		# Elevation is stored, so this only affects sample_base_elevation().
+		push_warning("GlobeWorld.load_from_dict: terrain generator version differs from save")
+
+	var terrain_data: Variant = saved.get("terrain")
+	if not terrain_data is Dictionary or not terrain.load_from_dict(terrain_data):
+		return false
+
+	var geology_data: Variant = saved.get("geology")
+	if geology_data is Dictionary:
+		if geology == null:
+			# The constructor registers itself via register_geology(), which
+			# keeps the reference alive.
+			GeologySimulation.new(self)
+		if not geology.load_from_dict(geology_data):
+			return false
+
+	sea_level_changed.emit(terrain.sea_level_m)
+	if visualization != null:
+		visualization.invalidate_active_all()
+	return true

@@ -5,7 +5,6 @@ extends Control
 @onready var settings_button: Button = $CenterContainer/MenuPanel/MenuContainer/SettingButton
 @onready var quit_button: Button = $CenterContainer/MenuPanel/MenuContainer/ExitButton
 
-const MAIN_GAME_SCENE_PATH: String = "res://core/main/main.tscn"
 
 func _ready() -> void:
 	new_game_button.pressed.connect(_on_new_game_pressed)
@@ -17,12 +16,11 @@ func _ready() -> void:
 
 
 func _on_new_game_pressed() -> void:
-	GameManager.change_scene(MAIN_GAME_SCENE_PATH)
+	GameManager.new_game()
 
 
 func _on_load_game_pressed() -> void:
-	print("Load Game selected")
-
+	GameManager.change_scene(GameManager.SAVE_LIST_SCENE_PATH)
 
 func _on_settings_pressed() -> void:
 	print("Settings selected")

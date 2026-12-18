@@ -28,15 +28,26 @@ var north_pole_tile: int = -1
 var south_pole_tile: int = -1
 
 #region APIs
-func initialize() -> void:
+func initialize(saved_world: Dictionary = {}) -> bool:
+	var is_loading: bool = not saved_world.is_empty()
+	if is_loading:
+		# The save decides the world's shape; the exports only apply to new games.
+		world_frequency = int(saved_world.get("topology_frequency", world_frequency))
+		world_seed = int(saved_world.get("world_seed", world_seed))
+	
 	var view_state: GlobeViewState = GlobeViewState.new()
 	var topology: GlobeTopology = GlobeTopology.load_frequency(world_frequency)
 	var terrain_generator: TerrainGenerator = TerrainGenerator.new(world_seed)
 	if topology == null || terrain_generator == null:
-		return
+		return false
 
 	navigation = GlobeNavigation.new(topology)
 	world = GlobeWorld.new(topology, terrain_generator, navigation)
+
+	# Apply saved data BEFORE the renderers exist, so their first meshes
+	# already use the loaded colors.
+	if is_loading and not world.load_from_dict(saved_world):
+		return false
 
 	map.initialize(view_state, world)
 	map.hover_tile_updated.connect(_on_map_tile_hovered)
@@ -45,7 +56,7 @@ func initialize() -> void:
 	
 	_identify_poles()
 	hud.initialize(view_state, topology, world, north_pole)
-
+	return true
 
 func get_tile(global_pos: Vector2) -> int:
 	return map.global_to_tile(global_pos)
