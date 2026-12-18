@@ -26,9 +26,9 @@ static func write_save(slot: String, payload: Dictionary) -> Error:
 			push_error("SaveService: cannot create %s (%s)" % [SAVE_DIR, error_string(dir_error)])
 			return dir_error
 
-	var envelope: Dictionary = payload.duplicate()
-	envelope["format_version"] = SAVE_FORMAT_VERSION
-	envelope["saved_at_unix"] = Time.get_unix_time_from_system()
+	var save_data: Dictionary = payload.duplicate()
+	save_data["format_version"] = SAVE_FORMAT_VERSION
+	save_data["saved_at_unix"] = Time.get_unix_time_from_system()
 
 	var temp_path: String = path + ".tmp"
 	var file: FileAccess = FileAccess.open_compressed(
@@ -39,7 +39,7 @@ static func write_save(slot: String, payload: Dictionary) -> Error:
 		push_error("SaveService: cannot open %s (%s)" % [temp_path, error_string(open_error)])
 		return open_error
 
-	file.store_var(envelope, false)
+	file.store_var(save_data, false)
 	var write_error: Error = file.get_error()
 	file.close()
 	if write_error != OK:
@@ -72,12 +72,12 @@ static func read_save(slot: String) -> Dictionary:
 		push_error("SaveService: %s is corrupt or not a save file" % path)
 		return {}
 
-	var envelope: Dictionary = parsed
-	var version: int = int(envelope.get("format_version", 0))
+	var save_data: Dictionary = parsed
+	var version: int = int(save_data.get("format_version", 0))
 	if version < 1 or version > SAVE_FORMAT_VERSION:
 		push_error("SaveService: unsupported save version %d in %s" % [version, path])
 		return {}
-	return envelope
+	return save_data
 
 
 static func has_any_save() -> bool:
@@ -118,3 +118,21 @@ static func _slot_path(slot: String) -> String:
 	if slot.is_empty() or not slot.is_valid_filename() or slot.contains("."):
 		return ""
 	return "%s/%s.%s" % [SAVE_DIR, slot, SAVE_EXTENSION]
+
+
+# Small summary for the slot list. Returns {} if the slot is missing or unreadable.
+# Note: this decodes the whole save, which is fine for a handful of slots.
+# If saves get large or numerous, store the summary as a separate header in the file.
+static func read_summary(slot: String) -> Dictionary:
+	var save_data: Dictionary = read_save(slot)
+	if save_data.is_empty():
+		return {}
+	var turn: int = 0
+	var game_data: Variant = save_data.get("game")
+	if game_data is Dictionary:
+		turn = int(game_data.get("current_turn", 0))
+	return {
+		"slot": slot,
+		"saved_at_unix": int(save_data.get("saved_at_unix", 0)),
+		"turn": turn,
+	}

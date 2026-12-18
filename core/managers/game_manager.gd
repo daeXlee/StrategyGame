@@ -3,6 +3,7 @@ extends Node
 #region Scene Management
 const MAIN_GAME_SCENE_PATH: String = "res://core/main/main.tscn"
 const MAIN_MENU_SCENE_PATH: String = "res://features/main_menu/main_menu.tscn"
+const SAVE_LIST_SCENE_PATH: String = "res://features/main_menu/save_list_screen.tscn"
 
 func change_scene(scene_path: String) -> void:
 	get_tree().change_scene_to_file.call_deferred(scene_path)

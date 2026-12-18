@@ -20,9 +20,7 @@ func _on_new_game_pressed() -> void:
 
 
 func _on_load_game_pressed() -> void:
-	var slot: String = SaveService.get_most_recent_slot()
-	if slot.is_empty() or not GameManager.load_game(slot):
-		push_warning("Load Game: no readable save found")
+	GameManager.change_scene(GameManager.SAVE_LIST_SCENE_PATH)
 
 func _on_settings_pressed() -> void:
 	print("Settings selected")
