@@ -39,3 +39,20 @@ func set_selected(value: bool) -> void:
 
 func start_turn() -> void:
 	remaining_movement = unit_data.movement_range
+
+
+# Overrides the defaults set by initialize(). Called when loading a save.
+func restore_state(health: int, movement: int) -> void:
+	current_health = clampi(health, 0, unit_data.max_health)
+	remaining_movement = clampi(movement, 0, unit_data.movement_range)
+
+
+func to_save_dict() -> Dictionary:
+	return {
+		"unit_id": unit_id,
+		"unit_type": unit_data.unit_name,
+		"owner_id": owner_id,
+		"tile_id": tile_id,
+		"current_health": current_health,
+		"remaining_movement": remaining_movement,
+	}

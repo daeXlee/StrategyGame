@@ -18,11 +18,30 @@ func _ready() -> void:
 
 func _init_game() -> void:
 	# TODO: Setup DI, Initialize Systems
-	globe_system.initialize()
+	var saved: Dictionary = GameManager.take_pending_save()
+	var is_loading: bool = not saved.is_empty()
+	var saved_world: Dictionary = {}
+	if is_loading:
+		var world_variant: Variant = saved.get("world")
+		if not world_variant is Dictionary:
+			_abort_to_menu("Save has no world data")
+			return
+		saved_world = world_variant
+	
+	if not globe_system.initialize(saved_world):
+			_abort_to_menu("World initialization failed")
+			return
+
 	globe_system.tile_hovered.connect(_on_tile_hovered)
 	globe_system.tile_clicked.connect(_on_tile_clicked)
 	globe_system.entity_movement_finished.connect(_on_entity_movement_finished)
 	unit_system.unit_moved.connect(_on_unit_moved)
+	
+	if is_loading:
+		# No start_game(): it would emit turn_started and refill unit movement.
+		if not _apply_loaded_state(saved):
+			_abort_to_menu("Save data is invalid")
+		return
 	
 	GameManager.start_game()
 
@@ -30,6 +49,14 @@ func _init_game() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("end_turn"):
 		_try_end_turn()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("quick_save"):
+		_quick_save()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("quick_load"):
+		_quick_load()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
@@ -157,3 +184,50 @@ func _spawn_scout_at(tile_id: int) -> void:
 	var unit: Unit = unit_system.spawn_unit(SCOUT_DATA, 0, tile_id)
 	if unit != null:
 		globe_system.add_entity(unit)
+
+#region Save / Load
+func _quick_save() -> void:
+	if _is_input_locked():
+		return
+	var payload: Dictionary = {
+		"game": GameManager.to_save_dict(),
+		"world": globe_system.world.to_save_dict(),
+		"units": unit_system.to_save_dict(),
+	}
+	var result: Error = SaveService.write_save(SaveService.DEFAULT_SLOT, payload)
+	if result == OK:
+		print("Game saved to slot '%s'" % SaveService.DEFAULT_SLOT)
+
+
+# Reloads this scene with the save pending. A fresh scene avoids having to
+# tear down live units and the Map2DEntities bookkeeping.
+func _quick_load() -> void:
+	if _is_input_locked():
+		return
+	if not GameManager.load_game(SaveService.DEFAULT_SLOT):
+		print("No valid save in slot '%s'" % SaveService.DEFAULT_SLOT)
+
+
+# The world was already restored by GlobeWorldSystem.initialize().
+# Restores units, adds them to the globe, then the turn state (last, so a
+# bad save never leaves GameManager half-updated by earlier steps).
+func _apply_loaded_state(saved: Dictionary) -> bool:
+	var units_data: Variant = saved.get("units")
+	var game_data: Variant = saved.get("game")
+	if not units_data is Dictionary or not game_data is Dictionary:
+		push_error("Main: save is missing 'units' or 'game' data")
+		return false
+
+	var tile_count: int = globe_system.world.get_tile_count()
+	if not unit_system.load_from_dict(units_data, tile_count):
+		return false
+	for unit: Unit in unit_system.get_all_units():
+		globe_system.add_entity(unit)
+
+	return GameManager.load_from_dict(game_data)
+
+
+func _abort_to_menu(reason: String) -> void:
+	push_error("Main: %s. Returning to the main menu." % reason)
+	GameManager.change_scene(GameManager.MAIN_MENU_SCENE_PATH)
+#endregion
